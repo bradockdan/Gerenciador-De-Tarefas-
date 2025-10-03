@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciador de Tarefas</title>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3a0ca3;
+            --success: #4cc9f0;
+            --warning: #f72585;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --gray: #6c757d;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: var(--dark);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            color: white;
+        }
+        
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .app-container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .app-header {
+            background: var(--primary);
+            color: white;
+            padding: 1.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .app-title {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .app-title h2 {
+            font-size: 1.5rem;
+        }
+        
+        .task-stats {
+            display: flex;
+            gap: 1.5rem;
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        
+        .stat-label {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+        
+        .app-content {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            min-height: 600px;
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            background: var(--light);
+            padding: 1.5rem;
+            border-right: 1px solid #eee;
+        }
+        
+        .add-task-form {
+            margin-bottom: 2rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--dark);
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 0.8rem;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            transition: border 0.3s;
+        }
+        
+        .form-control:focus {
+            border-color: var(--primary);
+        }
+        
+        textarea.form-control {
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        .btn {
+            padding: 0.8rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: var(--secondary);
+        }
+        
+        .btn-block {
+            width: 100%;
+        }
+        
+        .filter-section {
+            margin-top: 2rem;
+        }
+        
+        .filter-section h3 {
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+        }
+        
+        .filter-options {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+        
+        .filter-option {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 5px;
+            transition: background 0.3s;
+        }
+        
+        .filter-option:hover {
+            background: rgba(0,0,0,0.05);
+        }
+        
+        .filter-option.active {
+            background: rgba(67, 97, 238, 0.1);
+            color: var(--primary);
+            font-weight: 500;
+        }
+        
+        .filter-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        
+        /* Board */
+        .board {
+            padding: 1.5rem;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            overflow-x: auto;
+        }
+        
+        .column {
+            background: var(--light);
+            border-radius: 10px;
+            padding: 1rem;
+            min-height: 500px;
+        }
+        
+        .column-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .column-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+        
+        .task-count {
+            background: white;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        
+        .tasks-container {
+            min-height: 400px;
+        }
+        
+        .task {
+            background: white;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            cursor: move;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .task:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.8rem;
+        }
+        
+        .task-title {
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+        }
+        
+        .task-priority {
+            padding: 0.2rem 0.5rem;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        
+        .priority-high {
+            background: rgba(247, 37, 133, 0.1);
+            color: var(--warning);
+        }
+        
+        .priority-medium {
+            background: rgba(76, 201, 240, 0.1);
+            color: var(--success);
+        }
+        
+        .priority-low {
+            background: rgba(67, 97, 238, 0.1);
+            color: var(--primary);
+        }
+        
+        .task-description {
+            color: var(--gray);
+            font-size: 0.9rem;
+            margin-bottom: 1rem;
+        }
+        
+        .task-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            color: var(--gray);
+        }
+        
+        .task-assignee {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .assignee-avatar {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+        
+        .task-date {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+        
+        .dragging {
+            opacity: 0.5;
+            transform: rotate(5deg);
+        }
+        
+        .drop-zone {
+            background: rgba(67, 97, 238, 0.05);
+            border: 2px dashed var(--primary);
+            border-radius: 8px;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: var(--gray);
+        }
+        
+        @media (max-width: 992px) {
+            .app-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .board {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Gerenciador de Tarefas</h1>
+            <p>Organize suas tarefas de forma eficiente com arrastar e soltar</p>
+        </header>
+        
+        <div class="app-container">
+            <div class="app-header">
+                <div class="app-title">
+                    <i class="fas fa-tasks"></i>
+                    <h2>Meu Quadro de Tarefas</h2>
+                </div>
+                <div class="task-stats">
+                    <div class="stat">
+                        <div class="stat-value" id="total-tasks">12</div>
+                        <div class="stat-label">Total</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="completed-tasks">5</div>
+                        <div class="stat-label">Concluídas</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="pending-tasks">7</div>
+                        <div class="stat-label">Pendentes</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="app-content">
+                <!-- Sidebar -->
+                <div class="sidebar">
+                    <div class="add-task-form">
+                        <h3>Adicionar Nova Tarefa</h3>
+                        <form id="task-form">
+                            <div class="form-group">
+                                <label for="task-title">Título</label>
+                                <input type="text" id="task-title" class="form-control" placeholder="Digite o título da tarefa" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="task-description">Descrição</label>
+                                <textarea id="task-description" class="form-control" placeholder="Descreva a tarefa"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="task-priority">Prioridade</label>
+                                <select id="task-priority" class="form-control">
+                                    <option value="low">Baixa</option>
+                                    <option value="medium">Média</option>
+                                    <option value="high">Alta</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="task-assignee">Responsável</label>
+                                <select id="task-assignee" class="form-control">
+                                    <option value="JS">João Silva</option>
+                                    <option value="MA">Maria Andrade</option>
+                                    <option value="PC">Pedro Costa</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-block">
+                                <i class="fas fa-plus"></i> Adicionar Tarefa
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <div class="filter-section">
+                        <h3>Filtrar Tarefas</h3>
+                        <div class="filter-options">
+                            <div class="filter-option active" data-filter="all">
+                                <div class="filter-color" style="background-color: #4361ee;"></div>
+                                <span>Todas as Tarefas</span>
+                            </div>
+                            <div class="filter-option" data-filter="high">
+                                <div class="filter-color" style="background-color: #f72585;"></div>
+                                <span>Prioridade Alta</span>
+                            </div>
+                            <div class="filter-option" data-filter="medium">
+                                <div class="filter-color" style="background-color: #4cc9f0;"></div>
+                                <span>Prioridade Média</span>
+                            </div>
+                            <div class="filter-option" data-filter="low">
+                                <div class="filter-color" style="background-color: #3a0ca3;"></div>
+                                <span>Prioridade Baixa</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Board -->
+                <div class="board">
+                    <!-- Coluna: A Fazer -->
+                    <div class="column" id="todo-column">
+                        <div class="column-header">
+                            <div class="column-title">A Fazer</div>
+                            <div class="task-count" id="todo-count">4</div>
+                        </div>
+                        <div class="tasks-container" id="todo-tasks">
+                            <!-- Tarefas serão inseridas aqui via JavaScript -->
+                        </div>
+                    </div>
+                    
+                    <!-- Coluna: Em Progresso -->
+                    <div class="column" id="progress-column">
+                        <div class="column-header">
+                            <div class="column-title">Em Progresso</div>
+                            <div class="task-count" id="progress-count">3</div>
+                        </div>
+                        <div class="tasks-container" id="progress-tasks">
+                            <!-- Tarefas serão inseridas aqui via JavaScript -->
+                        </div>
+                    </div>
+                    
+                    <!-- Coluna: Concluído -->
+                    <div class="column" id="done-column">
+                        <div class="column-header">
+                            <div class="column-title">Concluído</div>
+                            <div class="task-count" id="done-count">5</div>
+                        </div>
+                        <div class="tasks-container" id="done-tasks">
+                            <!-- Tarefas serão inseridas aqui via JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Dados iniciais das tarefas
+            let tasks = [
+                {
+                    id: 1,
+                    title: 'Design da Landing Page',
+                    description: 'Criar o design responsivo da página inicial',
+                    priority: 'high',
+                    assignee: 'JS',
+                    column: 'todo',
+                    date: '2023-10-15'
+                },
+                {
+                    id: 2,
+                    title: 'Implementar API de usuários',
+                    description: 'Desenvolver endpoints para gerenciamento de usuários',
+                    priority: 'medium',
+                    assignee: 'MA',
+                    column: 'progress',
+                    date: '2023-10-18'
+                },
+                {
+                    id: 3,
+                    title: 'Revisar documentação',
+                    description: 'Revisar e atualizar a documentação do projeto',
+                    priority: 'low',
+                    assignee: 'PC',
+                    column: 'done',
+                    date: '2023-10-10'
+                },
+                {
+                    id: 4,
+                    title: 'Testes de integração',
+                    description: 'Implementar testes para os módulos de autenticação',
+                    priority: 'high',
+                    assignee: 'JS',
+                    column: 'todo',
+                    date: '2023-10-20'
+                }
+            ];
+            
+            // Referências aos elementos do DOM
+            const taskForm = document.getElementById('task-form');
+            const todoTasks = document.getElementById('todo-tasks');
+            const progressTasks = document.getElementById('progress-tasks');
+            const doneTasks = document.getElementById('done-tasks');
+            const totalTasksEl = document.getElementById('total-tasks');
+            const completedTasksEl = document.getElementById('completed-tasks');
+            const pendingTasksEl = document.getElementById('pending-tasks');
+            const todoCount = document.getElementById('todo-count');
+            const progressCount = document.getElementById('progress-count');
+            const doneCount = document.getElementById('done-count');
+            
+            // Inicializar a aplicação
+            function init() {
+                renderTasks();
+                updateStats();
+                setupEventListeners();
+            }
+            
+            // Renderizar todas as tarefas
+            function renderTasks() {
+                // Limpar containers
+                todoTasks.innerHTML = '';
+                progressTasks.innerHTML = '';
+                doneTasks.innerHTML = '';
+                
+                // Adicionar tarefas aos containers apropriados
+                tasks.forEach(task => {
+                    const taskElement = createTaskElement(task);
+                    
+                    if (task.column === 'todo') {
+                        todoTasks.appendChild(taskElement);
+                    } else if (task.column === 'progress') {
+                        progressTasks.appendChild(taskElement);
+                    } else if (task.column === 'done') {
+                        doneTasks.appendChild(taskElement);
+                    }
+                });
+                
+                // Atualizar contadores
+                updateColumnCounts();
+            }
+            
+            // Criar elemento HTML para uma tarefa
+            function createTaskElement(task) {
+                const taskEl = document.createElement('div');
+                taskEl.className = 'task';
+                taskEl.setAttribute('draggable', 'true');
+                taskEl.setAttribute('data-id', task.id);
+                
+                // Mapear prioridade para classes CSS
+                const priorityClass = `priority-${task.priority}`;
+                const priorityText = {
+                    'high': 'Alta',
+                    'medium': 'Média',
+                    'low': 'Baixa'
+                }[task.priority];
+                
+                // Mapear responsável para nome e avatar
+                const assigneeInfo = {
+                    'JS': { name: 'João Silva', avatar: 'JS' },
+                    'MA': { name: 'Maria Andrade', avatar: 'MA' },
+                    'PC': { name: 'Pedro Costa', avatar: 'PC' }
+                }[task.assignee];
+                
+                taskEl.innerHTML = `
+                    <div class="task-header">
+                        <div>
+                            <div class="task-title">${task.title}</div>
+                            <div class="task-priority ${priorityClass}">${priorityText}</div>
+                        </div>
+                    </div>
+                    <div class="task-description">${task.description}</div>
+                    <div class="task-footer">
+                        <div class="task-assignee">
+                            <div class="assignee-avatar">${assigneeInfo.avatar}</div>
+                            <span>${assigneeInfo.name}</span>
+                        </div>
+                        <div class="task-date">
+                            <i class="far fa-calendar"></i>
+                            <span>${formatDate(task.date)}</span>
+                        </div>
+                    </div>
+                `;
+                
+                return taskEl;
+            }
+            
+            // Atualizar estatísticas
+            function updateStats() {
+                const total = tasks.length;
+                const completed = tasks.filter(task => task.column === 'done').length;
+                const pending = total - completed;
+                
+                totalTasksEl.textContent = total;
+                completedTasksEl.textContent = completed;
+                pendingTasksEl.textContent = pending;
+            }
+            
+            // Atualizar contadores das colunas
+            function updateColumnCounts() {
+                const todoCountValue = tasks.filter(task => task.column === 'todo').length;
+                const progressCountValue = tasks.filter(task => task.column === 'progress').length;
+                const doneCountValue = tasks.filter(task => task.column === 'done').length;
+                
+                todoCount.textContent = todoCountValue;
+                progressCount.textContent = progressCountValue;
+                doneCount.textContent = doneCountValue;
+            }
+            
+            // Configurar event listeners
+            function setupEventListeners() {
+                // Formulário de adição de tarefa
+                taskForm.addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    
+                    const title = document.getElementById('task-title').value;
+                    const description = document.getElementById('task-description').value;
+                    const priority = document.getElementById('task-priority').value;
+                    const assignee = document.getElementById('task-assignee').value;
+                    
+                    const newTask = {
+                        id: Date.now(), // ID único baseado no timestamp
+                        title,
+                        description,
+                        priority,
+                        assignee,
+                        column: 'todo',
+                        date: new Date().toISOString().split('T')[0] // Data atual no formato YYYY-MM-DD
+                    };
+                    
+                    tasks.push(newTask);
+                    renderTasks();
+                    updateStats();
+                    
+                    // Limpar formulário
+                    taskForm.reset();
+                });
+                
+                // Filtros
+                document.querySelectorAll('.filter-option').forEach(option => {
+                    option.addEventListener('click', function() {
+                        // Remover classe active de todos os filtros
+                        document.querySelectorAll('.filter-option').forEach(opt => {
+                            opt.classList.remove('active');
+                        });
+                        
+                        // Adicionar classe active ao filtro clicado
+                        this.classList.add('active');
+                        
+                        // Aplicar filtro
+                        const filter = this.getAttribute('data-filter');
+                        filterTasks(filter);
+                    });
+                });
+                
+                // Configurar drag and drop
+                setupDragAndDrop();
+            }
+            
+            // Configurar funcionalidade de arrastar e soltar
+            function setupDragAndDrop() {
+                const tasks = document.querySelectorAll('.task');
+                const columns = document.querySelectorAll('.tasks-container');
+                
+                tasks.forEach(task => {
+                    task.addEventListener('dragstart', function(e) {
+                        e.dataTransfer.setData('text/plain', this.getAttribute('data-id'));
+                        this.classList.add('dragging');
+                    });
+                    
+                    task.addEventListener('dragend', function() {
+                        this.classList.remove('dragging');
+                    });
+                });
+                
+                columns.forEach(column => {
+                    column.addEventListener('dragover', function(e) {
+                        e.preventDefault();
+                        this.classList.add('drag-over');
+                    });
+                    
+                    column.addEventListener('dragleave', function() {
+                        this.classList.remove('drag-over');
+                    });
+                    
+                    column.addEventListener('drop', function(e) {
+                        e.preventDefault();
+                        this.classList.remove('drag-over');
+                        
+                        const taskId = e.dataTransfer.getData('text/plain');
+                        const taskElement = document.querySelector(`.task[data-id="${taskId}"]`);
+                        
+                        // Determinar a nova coluna com base no ID do container
+                        let newColumn;
+                        if (this.id === 'todo-tasks') newColumn = 'todo';
+                        else if (this.id === 'progress-tasks') newColumn = 'progress';
+                        else if (this.id === 'done-tasks') newColumn = 'done';
+                        
+                        // Atualizar a tarefa no array
+                        const taskIndex = tasks.findIndex(t => t.id == taskId);
+                        if (taskIndex !== -1) {
+                            tasks[taskIndex].column = newColumn;
+                        }
+                        
+                        // Atualizar a interface
+                        renderTasks();
+                        updateStats();
+                    });
+                });
+            }
+            
+            // Filtrar tarefas
+            function filterTasks(filter) {
+                const allTasks = document.querySelectorAll('.task');
+                
+                allTasks.forEach(task => {
+                    if (filter === 'all') {
+                        task.style.display = 'block';
+                    } else {
+                        const priority = task.querySelector('.task-priority').textContent.toLowerCase();
+                        if (priority === filter) {
+                            task.style.display = 'block';
+                        } else {
+                            task.style.display = 'none';
+                        }
+                    }
+                });
+            }
+            
+            // Formatar data para exibição
+            function formatDate(dateString) {
+                const options = { day: '2-digit', month: '2-digit', year: 'numeric' };
+                return new Date(dateString).toLocaleDateString('pt-BR', options);
+            }
+            
+            // Inicializar a aplicação
+            init();
+        });
+    </script>
+    
+    <!-- Font Awesome para ícones -->
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+</body>
+</html>
